@@ -2,11 +2,17 @@ import { createBrowserRouter } from "react-router-dom";
 import Login from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { PublicOnlyRoute } from "./components/PublicOnlyRoute";
 
 export const router = createBrowserRouter([
     {
-        path: "/",
-        element: <Login />,
+        element: <PublicOnlyRoute />,
+        children: [
+            {
+                path: "/",
+                element: <Login />,
+            },
+        ],
     },
     {
         element: <ProtectedRoute />,

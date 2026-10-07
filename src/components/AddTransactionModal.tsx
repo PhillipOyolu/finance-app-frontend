@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { dashboardService } from "../services/dashboardService";
-import type { CreateTransactionPayload } from "../types/dashboard";
+import type { CreateTransactionPayload, TransactionType } from "../types/dashboard";
+import { formatErrorMessage } from "../utils/errors";
 
 interface AddTransactionModalProps {
     isOpen: boolean;
@@ -13,12 +14,24 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     onClose,
     onSuccess,
 }) => {
-    const [type, setType] = useState<"expense" | "income">("expense");
+    const [type, setType] = useState<TransactionType>("expense");
     const [amount, setAmount] = useState<string>("");
     const [description, setDescription] = useState<string>("");
     const [categoryName, setCategoryName] = useState<string>("General");
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
+
+    // Reset form state cleanly whenever modal opens or closes
+    useEffect(() => {
+        if (!isOpen) {
+            setType("expense");
+            setAmount("");
+            setDescription("");
+            setCategoryName("General");
+            setError(null);
+            setIsSubmitting(false);
+        }
+    }, [isOpen]);
 
     if (!isOpen) return null;
 
@@ -26,9 +39,9 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
         e.preventDefault();
         setError(null);
 
-        const parsedAmount = parseFloat(amount);
+        const parsedAmount = Number(amount);
         if (isNaN(parsedAmount) || parsedAmount <= 0) {
-            setError("Please enter a valid amount greater than 0.");
+            setError("Please enter a valid monetary amount greater than £0.00.");
             return;
         }
 
@@ -38,7 +51,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
         }
 
         const payload: CreateTransactionPayload = {
-            amount: parsedAmount,
+            amount: Math.round(parsedAmount * 100) / 100, // Enforce 2 decimal places
             description: description.trim(),
             category_name: categoryName.trim() || "General",
             type,
@@ -47,13 +60,10 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
         try {
             setIsSubmitting(true);
             await dashboardService.createTransaction(payload);
-            setAmount("");
-            setDescription("");
-            setCategoryName("General");
             onSuccess();
             onClose();
-        } catch (err: any) {
-            setError(err.response?.data?.detail || "Failed to create transaction.");
+        } catch (err: unknown) {
+            setError(formatErrorMessage(err, "Failed to create transaction."));
         } finally {
             setIsSubmitting(false);
         }
@@ -62,7 +72,6 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-                {/* Modal Header */}
                 <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-gray-900">Add Transaction</h3>
                     <button
@@ -73,7 +82,6 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                     </button>
                 </div>
 
-                {/* Modal Body */}
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     {error && (
                         <div className="p-3 text-sm text-red-600 bg-red-50 rounded-lg border border-red-100">
@@ -81,7 +89,6 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                         </div>
                     )}
 
-                    {/* Type Segment Control */}
                     <div className="flex rounded-lg bg-gray-100 p-1">
                         <button
                             type="button"
@@ -105,7 +112,6 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                         </button>
                     </div>
 
-                    {/* Amount */}
                     <div>
                         <label className="block text-xs font-semibold text-gray-700 mb-1">
                             Amount (£)
@@ -113,6 +119,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                         <input
                             type="number"
                             step="0.01"
+                            min="0.01"
                             required
                             placeholder="0.00"
                             value={amount}
@@ -121,7 +128,6 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                         />
                     </div>
 
-                    {/* Description */}
                     <div>
                         <label className="block text-xs font-semibold text-gray-700 mb-1">
                             Description
@@ -136,7 +142,6 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                         />
                     </div>
 
-                    {/* Category */}
                     <div>
                         <label className="block text-xs font-semibold text-gray-700 mb-1">
                             Category
@@ -150,11 +155,11 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                         />
                     </div>
 
-                    {/* Actions */}
                     <div className="pt-2 flex items-center justify-end space-x-3">
                         <button
                             type="button"
                             onClick={onClose}
+                            disabled={isSubmitting}
                             className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition"
                         >
                             Cancel

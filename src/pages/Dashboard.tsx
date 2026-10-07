@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { dashboardService } from "../services/dashboardService";
 import { AddTransactionModal } from "../components/AddTransactionModal";
 import type { DashboardSummary } from "../types/dashboard";
+import { formatErrorMessage } from "../utils/errors";
 
 export const Dashboard: React.FC = () => {
-    const { logout } = useAuth();
-    const navigate = useNavigate();
+    const { user, logout } = useAuth();
 
     const [summary, setSummary] = useState<DashboardSummary | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
@@ -17,10 +17,11 @@ export const Dashboard: React.FC = () => {
     const fetchSummary = useCallback(async () => {
         try {
             setLoading(true);
+            setError(null);
             const data = await dashboardService.getSummary();
             setSummary(data);
-        } catch (err: any) {
-            setError(err.response?.data?.detail || "Failed to load dashboard data");
+        } catch (err: unknown) {
+            setError(formatErrorMessage(err, "Failed to load dashboard data."));
         } finally {
             setLoading(false);
         }
@@ -30,17 +31,14 @@ export const Dashboard: React.FC = () => {
         fetchSummary();
     }, [fetchSummary]);
 
-    const handleLogout = () => {
-        logout();
-        navigate("/", { replace: true });
-    };
-
     const formatCurrency = (val: number) => {
         return new Intl.NumberFormat("en-GB", {
             style: "currency",
             currency: "GBP",
         }).format(val);
     };
+
+    const userInitial = user?.email ? user.email.charAt(0).toUpperCase() : "U";
 
     return (
         <div className="flex h-screen bg-gray-50">
@@ -51,31 +49,24 @@ export const Dashboard: React.FC = () => {
                         Finance<span className="text-blue-600">App</span>
                     </div>
                     <nav className="space-y-1">
-                        <a
-                            href="#"
-                            className="flex items-center px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg"
+                        <NavLink
+                            to="/dashboard"
+                            className={({ isActive }) =>
+                                `flex items-center px-3 py-2 text-sm font-medium rounded-lg transition ${isActive
+                                    ? "text-blue-600 bg-blue-50"
+                                    : "text-gray-600 hover:bg-gray-50"
+                                }`
+                            }
                         >
                             Overview
-                        </a>
-                        <a
-                            href="#"
-                            className="flex items-center px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition"
-                        >
-                            Transactions
-                        </a>
-                        <a
-                            href="#"
-                            className="flex items-center px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition"
-                        >
-                            Analytics
-                        </a>
+                        </NavLink>
                     </nav>
                 </div>
 
                 <div className="p-4 border-t border-gray-200">
                     <button
-                        onClick={handleLogout}
-                        className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition"
+                        onClick={logout}
+                        className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition cursor-pointer"
                     >
                         Sign Out
                     </button>
@@ -90,15 +81,17 @@ export const Dashboard: React.FC = () => {
                     <div className="flex items-center space-x-4">
                         <button
                             onClick={() => setIsModalOpen(true)}
-                            className="inline-flex items-center px-3.5 py-1.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition shadow-sm"
+                            className="inline-flex items-center px-3.5 py-1.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition shadow-sm cursor-pointer"
                         >
                             + Add Transaction
                         </button>
                         <div className="flex items-center space-x-2 border-l pl-4 border-gray-200">
-                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-medium text-sm">
-                                U
+                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-semibold text-sm">
+                                {userInitial}
                             </div>
-                            <span className="text-sm font-medium text-gray-700">Account</span>
+                            <span className="text-sm font-medium text-gray-700">
+                                {user?.email || "Account"}
+                            </span>
                         </div>
                     </div>
                 </header>
@@ -106,8 +99,14 @@ export const Dashboard: React.FC = () => {
                 {/* Content */}
                 <main className="flex-1 overflow-y-auto p-8">
                     {error && (
-                        <div className="mb-6 p-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
-                            {error}
+                        <div className="mb-6 p-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between">
+                            <span>{error}</span>
+                            <button
+                                onClick={fetchSummary}
+                                className="underline font-medium hover:text-red-900 transition"
+                            >
+                                Retry
+                            </button>
                         </div>
                     )}
 
@@ -135,10 +134,14 @@ export const Dashboard: React.FC = () => {
 
                     {/* Recent Transactions List */}
                     <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-                        <h2 className="text-base font-semibold text-gray-900 mb-4">Recent Transactions</h2>
+                        <h2 className="text-base font-semibold text-gray-900 mb-4">
+                            Recent Transactions
+                        </h2>
 
                         {loading ? (
-                            <div className="text-center py-12 text-gray-400 text-sm">Loading transactions...</div>
+                            <div className="text-center py-12 text-gray-400 text-sm">
+                                Loading transactions...
+                            </div>
                         ) : summary?.recent_transactions && summary.recent_transactions.length > 0 ? (
                             <div className="divide-y divide-gray-100">
                                 {summary.recent_transactions.map((tx) => (
@@ -146,7 +149,7 @@ export const Dashboard: React.FC = () => {
                                         <div>
                                             <p className="font-medium text-gray-900 text-sm">{tx.description}</p>
                                             <p className="text-xs text-gray-500">
-                                                {tx.category} • {new Date(tx.date).toLocaleDateString()}
+                                                {tx.category} • {new Date(tx.date).toLocaleDateString("en-GB")}
                                             </p>
                                         </div>
                                         <span
@@ -168,7 +171,6 @@ export const Dashboard: React.FC = () => {
                 </main>
             </div>
 
-            {/* Transaction Modal */}
             <AddTransactionModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}

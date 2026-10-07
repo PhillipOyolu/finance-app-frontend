@@ -1,13 +1,27 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { getStoredToken, clearStoredToken } from "../utils/token";
+
+const baseURL = import.meta.env.VITE_API_URL;
+if (!baseURL) {
+    // Defensive check: fail fast in dev/staging rather than silently defaulting to 127.0.0.1
+    console.warn("VITE_API_URL is not set. Defaulting to http://127.0.0.1:8000");
+}
 
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000",
+    baseURL: baseURL || "http://127.0.0.1:8000",
+    timeout: 10000, // 10-second request timeout
 });
 
-// Request Interceptor: Automatically attach JWT Bearer token
+// Callback registry so React's AuthContext can register an eviction listener
+let unauthorizedCallback: (() => void) | null = null;
+
+export const registerUnauthorizedHandler = (cb: () => void) => {
+    unauthorizedCallback = cb;
+};
+
 api.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
-        const token = localStorage.getItem("token");
+        const token = getStoredToken();
         if (token && config.headers) {
             config.headers.Authorization = `Bearer ${token}`;
         }
@@ -16,15 +30,13 @@ api.interceptors.request.use(
     (error: AxiosError) => Promise.reject(error)
 );
 
-// Response Interceptor: Handle global errors (expired/invalid tokens)
 api.interceptors.response.use(
     (response) => response,
     (error: AxiosError) => {
         if (error.response?.status === 401) {
-            // Clear expired credentials and send back to login
-            localStorage.removeItem("token");
-            if (window.location.pathname !== "/") {
-                window.location.href = "/";
+            clearStoredToken();
+            if (unauthorizedCallback) {
+                unauthorizedCallback();
             }
         }
         return Promise.reject(error);
