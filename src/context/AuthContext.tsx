@@ -37,6 +37,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         registerUnauthorizedHandler(() => {
             logout();
         });
+
+        return () => {
+            registerUnauthorizedHandler(null);
+        };
     }, [logout]);
 
     const login = (newToken: string) => {

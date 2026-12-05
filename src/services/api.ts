@@ -15,7 +15,7 @@ const api = axios.create({
 // Callback registry so React's AuthContext can register an eviction listener
 let unauthorizedCallback: (() => void) | null = null;
 
-export const registerUnauthorizedHandler = (cb: () => void) => {
+export const registerUnauthorizedHandler = (cb: (() => void) | null) => {
     unauthorizedCallback = cb;
 };
 
@@ -33,7 +33,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error: AxiosError) => {
-        if (error.response?.status === 401) {
+        const isLoginRequest = error.config?.url?.includes("/auth/login");
+        if (error.response?.status === 401 && !isLoginRequest) {
             clearStoredToken();
             if (unauthorizedCallback) {
                 unauthorizedCallback();

@@ -3,8 +3,8 @@ export type TransactionType = "income" | "expense";
 export interface Transaction {
     id: number;
     amount: number;
-    description: string;
-    category: string;
+    description: string | null;
+    category_name: string;
     type: TransactionType;
     date: string;
 }

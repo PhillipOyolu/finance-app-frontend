@@ -75,8 +75,10 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                 <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-gray-900">Add Transaction</h3>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 transition text-lg"
+                        disabled={isSubmitting}
+                        className="text-gray-400 hover:text-gray-600 transition text-lg disabled:opacity-50"
                     >
                         ✕
                     </button>
@@ -94,8 +96,8 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                             type="button"
                             onClick={() => setType("expense")}
                             className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition ${type === "expense"
-                                    ? "bg-white text-rose-600 shadow-sm"
-                                    : "text-gray-600 hover:text-gray-900"
+                                ? "bg-white text-rose-600 shadow-sm"
+                                : "text-gray-600 hover:text-gray-900"
                                 }`}
                         >
                             Expense
@@ -104,8 +106,8 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                             type="button"
                             onClick={() => setType("income")}
                             className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition ${type === "income"
-                                    ? "bg-white text-emerald-600 shadow-sm"
-                                    : "text-gray-600 hover:text-gray-900"
+                                ? "bg-white text-emerald-600 shadow-sm"
+                                : "text-gray-600 hover:text-gray-900"
                                 }`}
                         >
                             Income
@@ -139,6 +141,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            maxLength={255}
                         />
                     </div>
 
@@ -152,6 +155,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                             value={categoryName}
                             onChange={(e) => setCategoryName(e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            maxLength={50}
                         />
                     </div>
 
@@ -160,7 +164,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                             type="button"
                             onClick={onClose}
                             disabled={isSubmitting}
-                            className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition"
+                            className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition disabled:opacity-50"
                         >
                             Cancel
                         </button>

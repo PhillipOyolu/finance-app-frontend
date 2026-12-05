@@ -1,8 +1,7 @@
 import type { User } from "../types/auth";
 
 interface JwtPayload {
-  sub: string; // User email or ID
-  id?: number;
+  sub: string; // Username from backend JWT
   exp: number; // Expiration epoch seconds
 }
 
@@ -45,9 +44,8 @@ export const isTokenValid = (token: string | null): boolean => {
 
 export const extractUserFromToken = (token: string): User | null => {
   const decoded = parseJwt(token);
-  if (!decoded) return null;
+  if (!decoded || !decoded.sub) return null;
   return {
-    id: decoded.id ?? 1,
-    email: decoded.sub,
+    username: decoded.sub,
   };
 };

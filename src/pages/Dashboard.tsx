@@ -38,7 +38,7 @@ export const Dashboard: React.FC = () => {
         }).format(val);
     };
 
-    const userInitial = user?.email ? user.email.charAt(0).toUpperCase() : "U";
+    const userInitial = user?.username ? user.username.charAt(0).toUpperCase() : "U";
 
     return (
         <div className="flex h-screen bg-gray-50">
@@ -90,7 +90,7 @@ export const Dashboard: React.FC = () => {
                                 {userInitial}
                             </div>
                             <span className="text-sm font-medium text-gray-700">
-                                {user?.email || "Account"}
+                                {user?.username || "Account"}
                             </span>
                         </div>
                     </div>
@@ -145,11 +145,13 @@ export const Dashboard: React.FC = () => {
                         ) : summary?.recent_transactions && summary.recent_transactions.length > 0 ? (
                             <div className="divide-y divide-gray-100">
                                 {summary.recent_transactions.map((tx) => (
-                                    <div key={tx.id} className="py-3 flex items-center justify-between">
+                                    <div key={`${tx.type}-${tx.id}`} className="py-3 flex items-center justify-between">
                                         <div>
-                                            <p className="font-medium text-gray-900 text-sm">{tx.description}</p>
+                                            <p className="font-medium text-gray-900 text-sm">
+                                                {tx.description || "Untitled"}
+                                            </p>
                                             <p className="text-xs text-gray-500">
-                                                {tx.category} • {new Date(tx.date).toLocaleDateString("en-GB")}
+                                                {tx.category_name} • {new Date(tx.date).toLocaleDateString("en-GB")}
                                             </p>
                                         </div>
                                         <span

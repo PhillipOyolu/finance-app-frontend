@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -22,5 +22,9 @@ export const router = createBrowserRouter([
                 element: <Dashboard />,
             },
         ],
+    },
+    {
+        path: "*",
+        element: <Navigate to="/" replace />,
     },
 ]);
